@@ -78,3 +78,32 @@ on kai (`korg-9d616d`), under oversight.
 ## Repaired in passing
 
 - None. The gate surfaced nothing outside this work.
+
+## Deployed
+
+2026-12-05, about 23:20 UTC. PR #114 was squash-merged as `8c013c3`; CI was
+green on the PR and running on `main` at merge. The `deploy-kubsdb` skill
+built `kubsdb.encke-wahoo.ts.net:5000/korg:8c013c3583bf`, pushed it plus
+`latest`, and the revision assertion passed: running `8c013c3583bf…`. The
+rollback target is `korg:7fedae6ce067`, which is in the registry. No migration.
+
+Verified live, with every probe run from kai:
+- **`post-deploy-check.sh --compare`: OK.** Every row count is unchanged,
+  and the schema is still at migration 39.
+- **REST `neighbors`:** `GET /api/nodes/3808/neighbors?label=depends_on`
+  returns 3807 with `origin: "kfdc-curator"` and
+  `created: 2026-12-05T22:57:13Z`. 5147→5151 reads the same.
+- **MCP `get_work_item(3808).related`:** carries the same edge with origin
+  and created, and the `covers` edge reads `origin: "propose_sprint"`.
+- **`get_board`:** answers 200. In `blocked`, 3808→3807 (both covered by
+  3810, a slice of program 3689) has `sequenced_by: null`. That is the live
+  same-slice case this sprint fixed. 5147→5151 (5154) is null as well.
+- **kfdc `/order`, headless Chromium at 2560:** answers 200. It shows
+  "2 edges", both `edge curator` with `stroke-dasharray: 6px, 4px`
+  (3807→3808 and 5151→5147). There is no `unserved` (dotted) edge, and no
+  kfdc change was needed.
+
+Cross-repo: cross-project-planning `c30923c` amends korg+ PLAN.md's kfdc
+section under GP-8. Provenance is now served, and the `sequenced_by`
+divergence is struck as superseded. The commit is pushed, and the checkout
+reads `main...origin/main`.
