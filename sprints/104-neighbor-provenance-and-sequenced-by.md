@@ -68,6 +68,13 @@ on kai (`korg-9d616d`), under oversight.
   consumes (`string` → `string | null`), so it is a decision, not a repair.
   It is raised in the wrap-up handoff rather than landed.
 
+  The overseer ruled "repair it, unless kfdc sorts or computes on it unguarded"
+  (comment 5398). The grep found that kfdc does: `src/lib/curator.ts:142` sorts
+  Deconfliction cards with `b.created.localeCompare(a.created)`. Both
+  `board.ts:43` and `curator.ts:68` type the field as `created: string`. A
+  `null` would throw there and take the panel down. Per the ruling, the shape
+  is unchanged, and the overseer rules on it with kfdc.
+
 ## Repaired in passing
 
 - None. The gate surfaced nothing outside this work.
