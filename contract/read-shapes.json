@@ -481,11 +481,13 @@
       "projection_switch": null,
       "read": "neighbors",
       "row_keys": [
+        "created",
         "directed",
         "direction",
         "kind",
         "label",
         "node_id",
+        "origin",
         "rel_id"
       ],
       "row_optional_keys": [],

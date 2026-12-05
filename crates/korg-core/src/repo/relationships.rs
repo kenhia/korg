@@ -5,6 +5,7 @@ use anyhow::Result;
 use rust_decimal::Decimal;
 use serde::Serialize;
 use sqlx::{PgPool, Row};
+use time::OffsetDateTime;
 use ts_rs::TS;
 
 use crate::error::RepoError;
@@ -35,6 +36,16 @@ pub struct Neighbor {
     /// treat the edge as symmetric.
     #[sqlx(default)]
     pub directed: bool,
+    /// Who wrote the edge (D-17): self-reported and unverified, like a
+    /// comment's `origin` — `"kfdc-curator"` versus `"web"` is how a curated
+    /// edge stays distinguishable from a human one (WI 5205). Null when the
+    /// writer sent none, and on every edge that predates provenance (0016 §4).
+    pub origin: Option<String>,
+    /// When the edge was inserted, on Postgres's clock. Null on an edge that
+    /// predates provenance (0016 §4); a re-`relate` never moves it.
+    #[serde(with = "time::serde::rfc3339::option")]
+    #[ts(type = "string | null")]
+    pub created: Option<OffsetDateTime>,
 }
 
 /// Filters and bound for a `neighbors` read (WI #533). Defaults: no filters,
@@ -293,6 +304,7 @@ pub async fn neighbors(pool: &PgPool, node: i64, query: NeighborQuery) -> Result
         .clamp(1, NEIGHBOR_LIMIT_MAX);
     let sql = "SELECT r.id AS rel_id, n.id AS node_id, n.kind, r.relationship AS label, \
                       CASE WHEN r.left_id = $1 THEN 'out' ELSE 'in' END AS direction, \
+                      r.origin, r.created, \
                       count(*) OVER() AS total \
                FROM relationship r \
                JOIN node n \
@@ -310,6 +322,8 @@ pub async fn neighbors(pool: &PgPool, node: i64, query: NeighborQuery) -> Result
         kind: String,
         label: String,
         direction: String,
+        origin: Option<String>,
+        created: Option<OffsetDateTime>,
         total: i64,
     }
 
@@ -331,6 +345,8 @@ pub async fn neighbors(pool: &PgPool, node: i64, query: NeighborQuery) -> Result
             kind: r.kind,
             label: r.label,
             direction: r.direction,
+            origin: r.origin,
+            created: r.created,
         })
         .collect();
     let truncated = total > items.len() as i64;
@@ -361,6 +377,16 @@ pub struct RelatedRef {
     pub direction: String,
     /// Whether `direction` carries meaning (registry-undirected labels: false).
     pub directed: bool,
+    /// Who wrote the edge (D-17): self-reported and unverified, like a
+    /// comment's `origin` — `"kfdc-curator"` versus `"web"` is how a curated
+    /// edge stays distinguishable from a human one (WI 5205). Null when the
+    /// writer sent none, and on every edge that predates provenance (0016 §4).
+    pub origin: Option<String>,
+    /// When the edge was inserted, on Postgres's clock. Null on an edge that
+    /// predates provenance (0016 §4); a re-`relate` never moves it.
+    #[serde(with = "time::serde::rfc3339::option")]
+    #[ts(type = "string | null")]
+    pub created: Option<OffsetDateTime>,
 }
 
 /// Max edges inlined into a focused read before `related_truncated` trips
@@ -395,6 +421,8 @@ pub async fn related_context(
         title: String,
         label: String,
         direction: String,
+        origin: Option<String>,
+        created: Option<OffsetDateTime>,
         total: i64,
     }
     let rows = sqlx::query_as::<_, Row>(
@@ -407,6 +435,7 @@ pub async fn related_context(
                          other.kind || ' #' || other.id) AS title, \
                 r.relationship AS label, \
                 CASE WHEN r.left_id = $1 THEN 'out' ELSE 'in' END AS direction, \
+                r.origin, r.created, \
                 count(*) OVER() AS total \
          FROM relationship r \
          JOIN node other \
@@ -447,6 +476,8 @@ pub async fn related_context(
             title: r.title,
             label: r.label,
             direction: r.direction,
+            origin: r.origin,
+            created: r.created,
         })
         .collect();
     let truncated = total > related.len() as i64;

@@ -837,8 +837,9 @@ failure of review L-6.
 `get_work_item` and `get_proposal` carry `related: RelatedRef[]` and an exact
 `related_truncated` flag. Each `RelatedRef` is a compact neighbor:
 `rel_id`, `node_id`, `wi_number` (when the neighbor is a work item), `kind`,
-`title` (resolved across kinds), `label`, `direction` (`"out"`/`"in"`), and
-`directed`.
+`title` (resolved across kinds), `label`, `direction` (`"out"`/`"in"`),
+`directed`, and the edge's provenance, `origin` and `created` — the same two
+fields `neighbors` serves (see [Reading edges](#reading-edges)).
 
 - The list is **capped at 25** and ordered by `(label, node_id)`, so if a node
   ever exceeds the cap the structural labels (`covers`, `depends_on`, `finding`)
@@ -1048,7 +1049,7 @@ waiting on anything.
 | `via` | `proposal` when the row itself carries the edge, `covered` when one of its covered work items does — both count, and they are distinguished because they mean different things: a sequencing decision about the sprint versus one task inside it waiting on something outside |
 | `dependent` / `dependent_wi_number` | the node carrying the edge |
 | `blocker` + `blocker_kind` / `blocker_wi_number` / `blocker_title` / `blocker_project` / `blocker_status` | what is depended on, resolved enough to render a card naming both sides without a follow-up read |
-| `sequenced_by` | the live `program` whose ordered slices already express this dependency, or `null` |
+| `sequenced_by` | the live `program` whose ordered slices already express this dependency, or `null` — always `null` when the dependent row and the blocker's owning proposal are the **same** proposal |
 
 The rules, each a decision rather than an accident:
 
@@ -1077,6 +1078,13 @@ because kfdc cannot filter what korg did not label. korg names the program that
 is already drawing the dependency as sequence; the render decides whether to show
 it. Neither side guesses, and korg does not drop a true fact to make one panel
 tidier.
+
+A dependency **inside one slice** is not sequenced (korg:5212, found by kfdc 028).
+When two work items covered by the same proposal depend on each other, the row
+and the blocker's owner are the same proposal, and no slice order says anything
+about that pair — so `sequenced_by` is `null` there, even when the proposal is a
+slice of a live program. A dependency between two slices of one program is
+unchanged.
 
 `blocked` is not a superset of `proposal_edges` and does not replace it: that
 list is *every* edge between two live rows whatever it says, this one is the
@@ -1677,7 +1685,8 @@ first to travel this path.
 
 ```json
 { "items": [ { "rel_id": 42, "node_id": 17, "kind": "workitem",
-               "label": "covers", "direction": "in", "directed": true } ],
+               "label": "covers", "direction": "in", "directed": true,
+               "origin": "web", "created": "2026-12-05T22:50:28.664173Z" } ],
   "total": 1, "limit": 100, "truncated": false }
 ```
 
@@ -1685,6 +1694,15 @@ first to travel this path.
   label reads queried → neighbor), `"in"` for the reverse.
 - `directed` — whether `direction` means anything, straight from the registry.
   **When `directed` is `false`, ignore `direction`.**
+- `origin` and `created` — the edge's provenance (D-17; WI 5205). `origin` is
+  self-reported and unverified, exactly like a comment's: `"kfdc-curator"`
+  versus `"web"` is how a curated edge stays distinguishable from a human one,
+  so a consumer can draw them differently or remove the curator's in bulk.
+  `created` is insert time on Postgres's clock, and a re-`relate` never moves
+  either. Both are `null` on an edge that predates provenance (0016 §4) —
+  honestly unknown, never backfilled — and `origin` is also `null` when the
+  writer sent none. The focused reads' `related` blocks carry the same two
+  fields; `get_board.proposal_edges` carried them first.
 - `total` counts every match before the limit, so `truncated` is exact rather
   than inferred from a full page.
 - Filter server-side with `label` and/or `kind` instead of fetching every edge:
