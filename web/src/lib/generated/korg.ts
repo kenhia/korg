@@ -669,7 +669,19 @@ direction: "out" | "in",
  * an artifact of how the edge happened to be written and readers must
  * treat the edge as symmetric.
  */
-directed: boolean, };
+directed: boolean, 
+/**
+ * Who wrote the edge (D-17): self-reported and unverified, like a
+ * comment's `origin` — `"kfdc-curator"` versus `"web"` is how a curated
+ * edge stays distinguishable from a human one (WI 5205). Null when the
+ * writer sent none, and on every edge that predates provenance (0016 §4).
+ */
+origin: string | null, 
+/**
+ * When the edge was inserted, on Postgres's clock. Null on an edge that
+ * predates provenance (0016 §4); a re-`relate` never moves it.
+ */
+created: string | null, };
 
 /**
  * Neighbors plus the bound that produced them. `total` is the full match
@@ -1245,7 +1257,19 @@ title: string, label: string, direction: "out" | "in",
 /**
  * Whether `direction` carries meaning (registry-undirected labels: false).
  */
-directed: boolean, };
+directed: boolean, 
+/**
+ * Who wrote the edge (D-17): self-reported and unverified, like a
+ * comment's `origin` — `"kfdc-curator"` versus `"web"` is how a curated
+ * edge stays distinguishable from a human one (WI 5205). Null when the
+ * writer sent none, and on every edge that predates provenance (0016 §4).
+ */
+origin: string | null, 
+/**
+ * When the edge was inserted, on Postgres's clock. Null on an edge that
+ * predates provenance (0016 §4); a re-`relate` never moves it.
+ */
+created: string | null, };
 
 export type ReportFinding = { wi_number: number, title: string, wi_status: string, };
 

@@ -937,12 +937,20 @@ async fn board_blockers(
             continue;
         }
         // Both ends slices of one live program => Operations already draws it.
+        // Unless both ends are the SAME slice (korg:5212, kfdc 028): two items
+        // one proposal covers sit inside one slice, and no slice order says
+        // anything about them, so naming the program would claim an ordering
+        // nobody expressed.
         let owning = owners.get(&blocker).copied().unwrap_or(blocker);
-        let sequenced_by = programs_of.get(&proposal).and_then(|mine| {
-            programs_of
-                .get(&owning)
-                .and_then(|theirs| mine.iter().find(|p| theirs.contains(p)).copied())
-        });
+        let sequenced_by = if owning == proposal {
+            None
+        } else {
+            programs_of.get(&proposal).and_then(|mine| {
+                programs_of
+                    .get(&owning)
+                    .and_then(|theirs| mine.iter().find(|p| theirs.contains(p)).copied())
+            })
+        };
         out.push(BoardBlocker {
             proposal,
             via,
