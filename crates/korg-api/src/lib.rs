@@ -6,7 +6,7 @@ use std::sync::Arc;
 use axum::extract::{DefaultBodyLimit, Path, Query, State};
 use axum::http::{header, HeaderValue, Method, StatusCode};
 use axum::response::{IntoResponse, Redirect, Response};
-use axum::routing::{delete, get, patch, post, put};
+use axum::routing::{any, delete, get, patch, post, put};
 use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -61,6 +61,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/machines", get(list_machines))
         .route("/api/machines/:name", put(set_machine))
         .route("/api/tagged-days", get(list_tagged_days))
+        .route("/api/tagged-ranges", get(list_tagged_ranges))
         .route(
             "/api/work-items",
             get(list_work_items).post(create_work_item),
@@ -188,10 +189,25 @@ pub fn build_router(state: AppState) -> Router {
 /// not `not_found_service`: the latter serves the shell body but stamps the
 /// upstream 404 onto it, so deep links / bookmarks (e.g. /planning) load the
 /// page with a 404 status. `fallback` preserves the shell's 200.
+///
+/// Except under `/api/`: no client route lives there, so an unknown API path
+/// is a 404 with the error envelope, not the shell with a 200 (sprint 105). A
+/// REST client that asked for a route this image does not have must be able to
+/// tell; the calendar publisher measured the shell arriving where JSON was due.
 fn spa_fallback(api: Router, dir: &std::path::Path) -> Router {
     let index = dir.join("index.html");
     let serve = ServeDir::new(dir).fallback(ServeFile::new(index));
-    api.fallback_service(serve)
+    // `/*rest` needs at least one character, so the bare prefix is its own route.
+    api.route("/api/", any(unknown_api_route))
+        .route("/api/*rest", any(unknown_api_route))
+        .fallback_service(serve)
+}
+
+async fn unknown_api_route(method: Method, uri: axum::http::Uri) -> ApiError {
+    ApiError(
+        korg_core::error::RepoError::not_found(format!("no API route {method} {}", uri.path()))
+            .into(),
+    )
 }
 
 /// Build the MCP server as a Streamable-HTTP Tower service mounted at `/mcp`.
@@ -981,6 +997,14 @@ async fn list_tagged_days(State(s): State<AppState>) -> ApiResult {
     Ok(Json(json!(repo::list_tagged_days(&s.pool).await?)))
 }
 
+/// `GET /api/tagged-ranges` — every stored range (WI 5241), the calendar
+/// publisher's second read. Its own route rather than a field on
+/// `/api/tagged-days`: that one is a bare array, and wrapping it to carry
+/// ranges would break its shape for every reader that already holds it.
+async fn list_tagged_ranges(State(s): State<AppState>) -> ApiResult {
+    Ok(Json(json!(repo::list_tagged_ranges(&s.pool).await?)))
+}
+
 // --- machines (WI 2919) ------------------------------------------------------
 
 /// Every described host and its home directory (`null` = does not expand `~`).
@@ -1109,6 +1133,14 @@ mod spa_tests {
         let (status, body) = hit("/api/health").await;
         assert_eq!(status, StatusCode::OK);
         assert!(!body.contains("KORG-SHELL"));
+
+        // An unknown API path is a JSON 404, never the shell (sprint 105).
+        for path in ["/api/no-such-route", "/api/health/extra", "/api/"] {
+            let (status, body) = hit(path).await;
+            assert_eq!(status, StatusCode::NOT_FOUND, "{path}");
+            assert!(!body.contains("KORG-SHELL"), "{path}");
+            assert!(body.contains(r#""code":"not_found""#), "{path}: {body}");
+        }
 
         std::fs::remove_dir_all(&dir).ok();
     }

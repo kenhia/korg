@@ -216,6 +216,16 @@ async fn seed(pool: &PgPool) -> Vec<ReadSpec> {
             .await
             .expect("tagged day");
     }
+    // Two tagged ranges (WI 5241), one labelled and one not, so `label`'s
+    // nullability is measured over both.
+    for r in [
+        json!({"start": "2030-08-01", "end": "2030-08-03", "kind": "vacation"}),
+        json!({"start": "2030-12-28", "end": "2031-01-03", "kind": "vacation", "label": "Winter break"}),
+    ] {
+        repo::add_tagged_range(pool, serde_json::from_value(r).expect("new range"))
+            .await
+            .expect("tagged range");
+    }
 
     vec![
         ReadSpec {
@@ -289,6 +299,11 @@ async fn seed(pool: &PgPool) -> Vec<ReadSpec> {
         },
         ReadSpec {
             read: "list_tagged_days",
+            calls: vec![json!({})],
+            full_read: None,
+        },
+        ReadSpec {
+            read: "list_tagged_ranges",
             calls: vec![json!({})],
             full_read: None,
         },

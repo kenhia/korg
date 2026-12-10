@@ -83,6 +83,7 @@ const CATEGORIES: &[&str] = &[
     "Attachments",
     "Projects and areas",
     "Tagged days",
+    "Tagged ranges",
 ];
 
 /// Parse the `## Tool catalogue` table into (category, tool names).
@@ -569,6 +570,7 @@ const VOCAB_BULLETS: &[(&str, &str)] = &[
     ("source `asserts`", "SOURCE_ASSERTIONS"),
     ("activity `action`", "ACTIVITY_ACTIONS"),
     ("tagged day `kind`", "TAGGED_DAY_KINDS"),
+    ("tagged range `kind`", "TAGGED_RANGE_KINDS"),
 ];
 
 fn vocabulary(const_name: &str) -> &'static [&'static str] {

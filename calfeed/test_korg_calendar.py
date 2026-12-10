@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import io
 import json
 import pathlib
 import sys
 import unittest
+import urllib.error
 from unittest import mock
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -24,11 +26,11 @@ import us_holidays  # noqa: E402
 
 SCHEMA = json.loads((HERE / "vendor" / "kdash-calendar.schema.json").read_text())
 
-#: The vendored files, byte for byte as kdashdata b1ad6af has them. A change
+#: The vendored files, byte for byte as kdashdata 32f674a has them. A change
 #: here is a deliberate re-pin (see vendor/README.md), never an edit in place.
 PINNED = {
-    "kdash-calendar.schema.json": "f986c83074add31f098780ad944ed68f00ed3548054a6569be7b33c31e0df091",
-    "jsonschema_mini.py": "d1a649261b9aa8bd6ab871407ab46461cd63be03019aeee8c2f810ee3673eb76",
+    "kdash-calendar.schema.json": "d7ad5367097d6c9417458b2282ad3f5bfe7384e44f437af089759160c2226324",
+    "jsonschema_mini.py": "279850cabdb8b4250ad7f05fbcaca242ce2035906a364cb01c5cb4efcd1a820f",
 }
 
 
@@ -59,7 +61,7 @@ class Vendored(unittest.TestCase):
     def test_vendored_files_are_the_pinned_ones(self):
         for name, digest in PINNED.items():
             got = hashlib.sha256((HERE / "vendor" / name).read_bytes()).hexdigest()
-            self.assertEqual(got, digest, f"vendor/{name} drifted from kdashdata b1ad6af")
+            self.assertEqual(got, digest, f"vendor/{name} drifted from kdashdata 32f674a")
 
     def test_the_validator_bites(self):
         # Its own examples pass and its counterexamples fail, so a green suite
@@ -70,6 +72,8 @@ class Vendored(unittest.TestCase):
         bad = json.loads(json.dumps(SCHEMA["examples"][0]))
         del bad["days"][0]["off"]
         self.assertNotEqual(valid(bad), [])
+        for counter in SCHEMA["x-counterexamples"]:
+            self.assertNotEqual(valid(counter["record"]), [], counter["why"])
 
 
 class Holidays(unittest.TestCase):
@@ -203,6 +207,68 @@ class Record(unittest.TestCase):
         self.assertTrue(all(not d["off"] for d in rec["days"]))
 
 
+#: Made-up ranges (WI 5241). Ken's own range is data, seeded after deploy.
+RANGES = [
+    {"id": 1, "start": "2026-12-20", "end": "2027-01-02", "kind": "vacation",
+     "label": "Winter break", "created": "2026-12-01T00:00:00Z"},
+    {"id": 2, "start": "2027-03-01", "end": "2027-03-05", "kind": "vacation",
+     "label": None, "created": "2026-12-01T00:00:00Z"},
+    {"id": 3, "start": "2026-06-01", "end": "2026-06-10", "kind": "vacation",
+     "label": None, "created": "2026-12-01T00:00:00Z"},
+]
+
+
+class Ranges(unittest.TestCase):
+    def test_november_carries_what_overlaps_with_true_dates(self):
+        rec = korg_calendar.build_record(TAGS, NOV14, ranges=RANGES)
+        self.assertEqual(valid(rec), [])
+        # Window 2026-11-01..2027-02-14: the winter break overlaps; June is
+        # long past and March is beyond `to`.
+        self.assertEqual(rec["ranges"], [
+            {"start": "2026-12-20", "end": "2027-01-02", "kind": "vacation", "label": "Winter break"},
+        ])
+
+    def test_january_still_knows_the_range_began_in_december(self):
+        # The `--today 2027-01-01` case: the window starts on the 1st and the
+        # range keeps its December start.
+        rec = korg_calendar.build_record([], ts_at("2027-01-01T12:00:00-08:00"), ranges=RANGES)
+        self.assertEqual(valid(rec), [])
+        self.assertEqual(rec["from"], "2027-01-01")
+        self.assertEqual([r["start"] for r in rec["ranges"]], ["2026-12-20", "2027-03-01"])
+        self.assertNotIn("label", rec["ranges"][1], "absent, never null")
+
+    def test_a_range_is_not_a_day_off(self):
+        rec = korg_calendar.build_record([], NOV14, ranges=RANGES)
+        days = by_date(rec)
+        self.assertNotIn("2026-12-21", days)
+        self.assertFalse(days["2026-12-25"]["off"])
+
+    def test_the_window_edges_are_inclusive(self):
+        edges = [
+            {"id": 1, "start": "2026-10-20", "end": "2026-11-01", "kind": "vacation"},
+            {"id": 2, "start": "2027-02-14", "end": "2027-02-20", "kind": "vacation"},
+            {"id": 3, "start": "2026-10-01", "end": "2026-10-31", "kind": "vacation"},
+            {"id": 4, "start": "2027-02-15", "end": "2027-02-20", "kind": "vacation"},
+        ]
+        rec = korg_calendar.build_record([], NOV14, ranges=edges)
+        self.assertEqual([r["start"] for r in rec["ranges"]], ["2026-10-20", "2027-02-14"])
+
+    def test_at_most_16_sorted_by_start(self):
+        many = [{"id": i, "start": (dt.date(2026, 12, 20) - dt.timedelta(days=i)).isoformat(),
+                 "end": "2027-01-05", "kind": "vacation"} for i in range(20)]
+        rec = korg_calendar.build_record([], NOV14, ranges=many)
+        self.assertEqual(valid(rec), [])
+        starts = [r["start"] for r in rec["ranges"]]
+        self.assertEqual(len(starts), 16)
+        self.assertEqual(starts, sorted(starts))
+        self.assertEqual(starts[0], "2026-12-01")
+
+    def test_none_is_an_empty_array(self):
+        rec = korg_calendar.build_record(TAGS, NOV14)
+        self.assertEqual(rec["ranges"], [])
+        self.assertEqual(valid(rec), [])
+
+
 class Publishing(unittest.TestCase):
     def setUp(self):
         self.rec = korg_calendar.build_record(TAGS, NOV14)
@@ -217,7 +283,16 @@ class Publishing(unittest.TestCase):
         rolled = dict(live, to="2027-02-13")
         self.assertEqual(korg_calendar.should_publish(self.rec, rolled, NOV14 + 60), "changed")
 
-    def run_main(self, live_rc, live_out, *argv):
+    def test_a_range_added_or_removed_is_a_change(self):
+        without = dict(self.rec)
+        with_range = korg_calendar.build_record(TAGS, NOV14, ranges=RANGES)
+        self.assertEqual(korg_calendar.should_publish(with_range, without, NOV14 + 60), "changed")
+        self.assertEqual(korg_calendar.should_publish(without, with_range, NOV14 + 60), "changed")
+        # A live record from before ranges existed (no key) equals `[]`.
+        legacy = {k: v for k, v in self.rec.items() if k != "ranges"}
+        self.assertIsNone(korg_calendar.should_publish(self.rec, legacy, NOV14 + 60))
+
+    def run_main(self, live_rc, live_out, *argv, ranges=(), stdout=None):
         calls = []
 
         def fake_run(cmd, **kw):
@@ -227,9 +302,10 @@ class Publishing(unittest.TestCase):
             return mock.Mock(returncode=0)
 
         with mock.patch.object(korg_calendar, "read_tags", return_value=TAGS), \
+             mock.patch.object(korg_calendar, "read_ranges", return_value=list(ranges)), \
              mock.patch.object(korg_calendar.time, "time", return_value=NOV14), \
              mock.patch.object(korg_calendar.subprocess, "run", side_effect=fake_run), \
-             mock.patch("sys.stdout"):
+             mock.patch("sys.stdout", stdout or io.StringIO()):
             self.assertEqual(korg_calendar.main(list(argv)), 0)
         return calls
 
@@ -247,6 +323,55 @@ class Publishing(unittest.TestCase):
         calls = self.run_main(0, json.dumps(self.rec), "--force")
         self.assertEqual(calls[-1][3], "set")
         self.assertEqual(self.run_main(0, "", "--dry-run"), [])
+
+    def test_today_override_dry_run_rolls_the_window(self):
+        out = io.StringIO()
+        calls = self.run_main(0, "", "--dry-run", "--today", "2027-01-01",
+                              ranges=RANGES, stdout=out)
+        self.assertEqual(calls, [], "a dry run writes nothing")
+        rec = json.loads(out.getvalue())
+        self.assertEqual(valid(rec), [])
+        self.assertEqual(rec["from"], "2027-01-01")
+        self.assertEqual(korg_calendar.local_today(rec["ts"]), dt.date(2027, 1, 1))
+        self.assertEqual(rec["ranges"][0]["start"], "2026-12-20")
+
+    def test_today_without_dry_run_is_refused(self):
+        with mock.patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit):
+            korg_calendar.main(["--today", "2027-01-01"])
+
+
+class ReadRanges(unittest.TestCase):
+    def test_an_older_korg_without_the_route_publishes_no_ranges(self):
+        err = urllib.error.HTTPError("http://x/api/tagged-ranges", 404, "Not Found", {}, None)
+        with mock.patch.object(korg_calendar.urllib.request, "urlopen", side_effect=err), \
+             mock.patch("sys.stderr", io.StringIO()) as stderr:
+            self.assertEqual(korg_calendar.read_ranges("http://x"), [])
+        self.assertIn("tagged-ranges", stderr.getvalue())
+
+    def test_the_spa_shell_in_place_of_the_route_publishes_no_ranges(self):
+        # Measured on the live image before deploy: unknown /api/* paths get
+        # index.html with a 200, not a 404.
+        resp = mock.MagicMock()
+        resp.__enter__.return_value = resp
+        resp.headers.get_content_type.return_value = "text/html"
+        with mock.patch.object(korg_calendar.urllib.request, "urlopen", return_value=resp), \
+             mock.patch("sys.stderr", io.StringIO()) as stderr:
+            self.assertEqual(korg_calendar.read_ranges("http://x"), [])
+        self.assertIn("tagged-ranges", stderr.getvalue())
+
+    def test_json_is_read(self):
+        resp = mock.MagicMock()
+        resp.__enter__.return_value = resp
+        resp.headers.get_content_type.return_value = "application/json"
+        resp.read.return_value = json.dumps(RANGES).encode()
+        with mock.patch.object(korg_calendar.urllib.request, "urlopen", return_value=resp):
+            self.assertEqual(korg_calendar.read_ranges("http://x"), RANGES)
+
+    def test_any_other_failure_still_fails(self):
+        err = urllib.error.HTTPError("http://x/api/tagged-ranges", 500, "boom", {}, None)
+        with mock.patch.object(korg_calendar.urllib.request, "urlopen", side_effect=err):
+            with self.assertRaises(urllib.error.HTTPError):
+                korg_calendar.read_ranges("http://x")
 
 
 if __name__ == "__main__":

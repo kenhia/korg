@@ -76,6 +76,45 @@
           }
         }
       }
+    },
+    "ranges": {
+      "type": "array",
+      "maxItems": 16,
+      "description": "OPTIONAL (CD-30 addendum, sprint 034). Decorations drawn around a whole run of dates — the first kind is Ken's vacation, which the card outlines as one continuous stair-step border. Absent and `[]` both mean none. The publisher lists EVERY range that overlaps [`from`, `to`], each with its TRUE `start` and `end` even where they lie outside the window, so January's view still knows a range began in December; the reader clips to what it draws by comparing strings. Sorted by `start` ascending. Ranges may overlap, and each is drawn on its own. INDEPENDENT of `days`: a date inside a range is not `off` unless its own entry says so, and the publisher never expands a range into `days` entries. Producer obligations the validator cannot check (CD-24): `start` <= `end`, and every range overlaps the window; the C reader skips and counts a range that breaks either, or whose `kind` it does not know. At most 16; past that the C reader keeps the first 16.",
+      "items": {
+        "type": "object",
+        "required": [
+          "start",
+          "end",
+          "kind"
+        ],
+        "additionalProperties": true,
+        "properties": {
+          "start": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "First date of the range, inclusive, `YYYY-MM-DD`, America/Los_Angeles. May be before `from`."
+          },
+          "end": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+            "description": "Last date of the range, inclusive, `YYYY-MM-DD`, America/Los_Angeles. May be after `to`. Never before `start` (a producer obligation)."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "vacation"
+            ],
+            "description": "What the range is; the reader maps a kind to a style. A closed set, grown only by amending this contract. A reader built before a kind existed skips that range and counts it in `ranges_skipped` rather than guessing a style."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 31,
+            "description": "Optional name for the range (`Vacation`), at most 31 characters. Absent when there is none; never null, never empty. The card need not show it."
+          }
+        }
+      }
     }
   },
   "examples": [
@@ -130,6 +169,47 @@
           "off": false,
           "special": "Valentine's Day"
         }
+      ],
+      "ranges": [
+        {
+          "start": "2026-12-22",
+          "end": "2027-01-01",
+          "kind": "vacation",
+          "label": "Vacation"
+        }
+      ]
+    },
+    {
+      "ts": 1798790400,
+      "expected_refresh_s": 3600,
+      "from": "2027-01-01",
+      "to": "2027-04-01",
+      "days": [
+        {
+          "date": "2027-01-01",
+          "off": true,
+          "holiday": "New Year's Day",
+          "short": "New Year"
+        },
+        {
+          "date": "2027-01-18",
+          "off": false,
+          "holiday": "Martin Luther King Jr. Day",
+          "short": "MLK Day"
+        }
+      ],
+      "ranges": [
+        {
+          "start": "2026-12-22",
+          "end": "2027-01-01",
+          "kind": "vacation",
+          "label": "Vacation"
+        },
+        {
+          "start": "2027-03-29",
+          "end": "2027-04-09",
+          "kind": "vacation"
+        }
       ]
     },
     {
@@ -160,6 +240,14 @@
       ],
       "publisher": "korg",
       "v": 1
+    },
+    {
+      "ts": 1794643200,
+      "expected_refresh_s": 3600,
+      "from": "2026-11-01",
+      "to": "2027-02-12",
+      "days": [],
+      "ranges": []
     }
   ],
   "x-counterexamples": [
@@ -267,6 +355,186 @@
         "days": []
       },
       "why": "`expected_refresh_s` absent: the writer must declare its cadence (CD-28)"
+    },
+    {
+      "record": {
+        "ts": 1798790400,
+        "expected_refresh_s": 3600,
+        "from": "2027-01-01",
+        "to": "2027-04-01",
+        "days": [],
+        "ranges": [
+          {
+            "start": "2026-12-22",
+            "end": "2027-01-01"
+          }
+        ]
+      },
+      "why": "`kind` is required on every range; the reader cannot choose a style for a range that does not say what it is"
+    },
+    {
+      "record": {
+        "ts": 1798790400,
+        "expected_refresh_s": 3600,
+        "from": "2027-01-01",
+        "to": "2027-04-01",
+        "days": [],
+        "ranges": [
+          {
+            "start": "2026-12-22",
+            "end": "2027-01-01",
+            "kind": "vacation",
+            "label": null
+          }
+        ]
+      },
+      "why": "an unnamed range OMITS `label`; null is not a name"
+    },
+    {
+      "record": {
+        "ts": 1798790400,
+        "expected_refresh_s": 3600,
+        "from": "2027-01-01",
+        "to": "2027-04-01",
+        "days": [],
+        "ranges": [
+          {
+            "start": "12/22/2026",
+            "end": "2027-01-01",
+            "kind": "vacation"
+          }
+        ]
+      },
+      "why": "a locale date; every date on this feed is `YYYY-MM-DD`"
+    },
+    {
+      "record": {
+        "ts": 1798790400,
+        "expected_refresh_s": 3600,
+        "from": "2027-01-01",
+        "to": "2027-04-01",
+        "days": [],
+        "ranges": [
+          {
+            "start": "2026-12-22",
+            "end": "2027-01-01",
+            "kind": "holiday"
+          }
+        ]
+      },
+      "why": "`kind` is a closed set; a new kind lands by amending this contract, and holidays are `days` entries"
+    },
+    {
+      "record": {
+        "ts": 1798790400,
+        "expected_refresh_s": 3600,
+        "from": "2027-01-01",
+        "to": "2027-04-01",
+        "days": [],
+        "ranges": {
+          "start": "2026-12-22",
+          "end": "2027-01-01",
+          "kind": "vacation"
+        }
+      },
+      "why": "`ranges` is an array of ranges, even when there is one"
+    },
+    {
+      "record": {
+        "ts": 1798790400,
+        "expected_refresh_s": 3600,
+        "from": "2027-01-01",
+        "to": "2027-04-01",
+        "days": [],
+        "ranges": [
+          {
+            "start": "2026-01-01",
+            "end": "2027-01-01",
+            "kind": "vacation"
+          },
+          {
+            "start": "2026-02-01",
+            "end": "2027-01-02",
+            "kind": "vacation"
+          },
+          {
+            "start": "2026-03-01",
+            "end": "2027-01-03",
+            "kind": "vacation"
+          },
+          {
+            "start": "2026-04-01",
+            "end": "2027-01-04",
+            "kind": "vacation"
+          },
+          {
+            "start": "2026-05-01",
+            "end": "2027-01-05",
+            "kind": "vacation"
+          },
+          {
+            "start": "2026-06-01",
+            "end": "2027-01-06",
+            "kind": "vacation"
+          },
+          {
+            "start": "2026-07-01",
+            "end": "2027-01-07",
+            "kind": "vacation"
+          },
+          {
+            "start": "2026-08-01",
+            "end": "2027-01-08",
+            "kind": "vacation"
+          },
+          {
+            "start": "2026-09-01",
+            "end": "2027-01-09",
+            "kind": "vacation"
+          },
+          {
+            "start": "2026-10-01",
+            "end": "2027-01-10",
+            "kind": "vacation"
+          },
+          {
+            "start": "2026-11-01",
+            "end": "2027-01-11",
+            "kind": "vacation"
+          },
+          {
+            "start": "2026-12-01",
+            "end": "2027-01-12",
+            "kind": "vacation"
+          },
+          {
+            "start": "2026-01-01",
+            "end": "2027-01-13",
+            "kind": "vacation"
+          },
+          {
+            "start": "2026-02-01",
+            "end": "2027-01-14",
+            "kind": "vacation"
+          },
+          {
+            "start": "2026-03-01",
+            "end": "2027-01-15",
+            "kind": "vacation"
+          },
+          {
+            "start": "2026-04-01",
+            "end": "2027-01-16",
+            "kind": "vacation"
+          },
+          {
+            "start": "2026-05-01",
+            "end": "2027-01-17",
+            "kind": "vacation"
+          }
+        ]
+      },
+      "why": "at most 16 ranges"
     }
   ]
 }

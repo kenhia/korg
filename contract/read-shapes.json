@@ -412,6 +412,26 @@
       "shape": "bare_array"
     },
     {
+      "envelope_keys": [],
+      "full_read": null,
+      "omitted_keys": [],
+      "only_on_full_read": [],
+      "only_on_list_read": [],
+      "projection": "unpaired",
+      "projection_switch": null,
+      "read": "list_tagged_ranges",
+      "row_keys": [
+        "created",
+        "end",
+        "id",
+        "kind",
+        "label",
+        "start"
+      ],
+      "row_optional_keys": [],
+      "shape": "bare_array"
+    },
+    {
       "envelope_keys": [
         "items",
         "limit",

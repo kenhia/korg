@@ -305,6 +305,7 @@ describing a route that no longer exists.
 | `GET` | `/api/machines` | Every described host as `[{name, home}]` (WI 2919, migration 0037). `home` is what `~` expands to there; `null` means the host does not expand `~`. The connector reads it to make `~/` paths absolute. |
 | `PUT` | `/api/machines/:name` | Create or replace one host's row. The body must carry `home`, an absolute path with no trailing slash, or `null`. A bad name or home is a 400. |
 | `GET` | `/api/tagged-days` | Every tagged day as `[{id, date, yearly, kind, label, short, created}]`, ordered by date (WI 4664, migration 0039). The calendar publisher (`calfeed/`) reads it. Writes are the MCP tools `add_tagged_day` and `remove_tagged_day`. |
+| `GET` | `/api/tagged-ranges` | Every tagged range as `[{id, start, end, kind, label, created}]`, inclusive dates, ordered by start (WI 5241, migration 0040). The calendar publisher reads it for `kdash:calendar`'s `ranges`. Its own route so `/api/tagged-days` keeps its bare-array shape. Writes are the MCP tools `add_tagged_range` and `remove_tagged_range`. |
 | `PATCH` | `/api/projects/:name` | Update project metadata (everything but the name). |
 | `GET` | `/api/projects/:name/plan` | A project's work items plus their `depends_on` edges, for plan/frontier views — `{items, edges, total}`. **Every** item, archived included: the handler walks the pages rather than taking the first 500 (#1391), and `total` is there so a consumer can check the payload against itself. Archived rows ride along on purpose — an archived item is still a dependency others were satisfied by, and dropping it from the graph turns a met dependency into a missing node; filtering for display is the consumer's call. |
 | `GET`, `POST` | `/api/work-items` | List (`{items,total,limit,offset}`; filters `project`, `archived`, `limit`, `offset`, and `order` — `asc` by `wi_number`, the default, or `desc`, which the Work Items page walks so its 2000-row bound trims the oldest rows (WI 3763)) or create. |
@@ -484,6 +485,7 @@ Vocabularies are validated in korg-core, so an unknown value comes back as a
 - source `asserts`: `ok`, `attention`, `problem`, `unknown`
 - activity `action`: `created`, `edited`, `status_changed`, `comment_added`, `comment_edited`, `comment_deleted`, `related`, `unrelated`, `attached`, `detached`
 - tagged day `kind`: `off`, `special`
+- tagged range `kind`: `vacation`
 
 ## MCP endpoint
 

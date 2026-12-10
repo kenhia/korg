@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""korg-calendar: publish Ken's tagged days and the holidays as `kdash:calendar`.
+"""korg-calendar: publish Ken's tagged days, ranges and the holidays as `kdash:calendar`.
 
 korg WI 4664, sprint 101, slice 2 of program korg:4669 (kpidash's time and
-calendar card). The contract is kdashdata's `kdash-calendar` schema (CD-30),
-pinned in `calfeed/vendor/` at kdashdata b1ad6af.
+calendar card); `ranges` added by WI 5241, sprint 105 (program korg:5246). The
+contract is kdashdata's `kdash-calendar` schema (CD-30 and its `ranges`
+addendum), pinned in `calfeed/vendor/` at kdashdata 32f674a.
 
-A korg *reader*, like korg-pulse: it reads `GET /api/tagged-days`, computes US
-federal holidays by rule (`us_holidays.py`), merges them into one entry per date,
-and writes with `kdash-pub`. The korg service gains no Redis dependency
+A korg *reader*, like korg-pulse: it reads `GET /api/tagged-days` and
+`GET /api/tagged-ranges`, computes US federal holidays by rule
+(`us_holidays.py`), merges them into one entry per date, carries every range
+that overlaps the window with its true dates, and writes with `kdash-pub`. The korg service gains no Redis dependency
 (kdashdata CD-26). Stdlib only, so the unit runs it straight from the checkout.
 
 **Hourly, and on change.** korg runs on kubsdb and the publisher on kai, so a
 tag added through MCP cannot poke the publisher. Instead the timer fires every
 minute and this script decides: it builds the record, reads the live one back,
-and writes only when the window or the days differ, or when the live record is
+and writes only when the window, the days or the ranges differ, or when the live record is
 nearly an hour old. A change therefore shows within a minute, an unchanged
 calendar is rewritten once an hour (`expected_refresh_s` 3600), and a quiet
 minute writes nothing and logs nothing.
@@ -34,6 +36,7 @@ import pathlib
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from typing import Any, Iterable
 from zoneinfo import ZoneInfo
@@ -52,6 +55,8 @@ REFRESH_SLACK_S = 120
 #: that true for a reader that dates `ts` in UTC, which can be a day ahead.
 AHEAD_DAYS = 92
 MAX_DAYS = 64
+#: The contract's cap on `ranges`; the reader keeps the first 16 by `start`.
+MAX_RANGES = 16
 NAME_MAX = 31
 SHORT_MAX = 12
 JOIN = " / "
@@ -96,8 +101,29 @@ def joined(names: list[str]) -> str:
     return s if len(s) <= NAME_MAX else s[: NAME_MAX - 1] + "…"
 
 
-def build_record(tags: list[dict], ts: float, refresh_s: int = DEFAULT_REFRESH_S) -> dict:
-    """The `kdash:calendar` record for these stored tags at `ts`.
+def overlapping(ranges: Iterable[dict], start: dt.date, end: dt.date) -> list[dict]:
+    """The contract's `ranges`: every stored range touching [start, end].
+
+    True `start` and `end` are kept even outside the window, so January's view
+    still knows a range began in December; the reader clips. Sorted by start,
+    at most `MAX_RANGES`, and `label` omitted (never null) when there is none.
+    """
+    out = []
+    for r in ranges:
+        s, e = dt.date.fromisoformat(r["start"]), dt.date.fromisoformat(r["end"])
+        if s > e or e < start or s > end:
+            continue
+        entry: dict[str, Any] = {"start": s.isoformat(), "end": e.isoformat(), "kind": r["kind"]}
+        if r.get("label"):
+            entry["label"] = r["label"][:NAME_MAX]
+        out.append(entry)
+    out.sort(key=lambda x: (x["start"], x["end"], x["kind"], x.get("label", "")))
+    return out[:MAX_RANGES]
+
+
+def build_record(tags: list[dict], ts: float, refresh_s: int = DEFAULT_REFRESH_S,
+                 ranges: list[dict] | None = None) -> dict:
+    """The `kdash:calendar` record for these stored tags and ranges at `ts`.
 
     Pure: no I/O and no clock beyond `ts`, so a fixture pins the whole
     contract.
@@ -139,6 +165,7 @@ def build_record(tags: list[dict], ts: float, refresh_s: int = DEFAULT_REFRESH_S
         "from": start.isoformat(),
         "to": end.isoformat(),
         "days": days,
+        "ranges": overlapping(ranges or [], start, end),
     }
 
 
@@ -146,7 +173,10 @@ def should_publish(record: dict, live: dict | None, now: float) -> str | None:
     """Why to write `record` over `live` now, or None to leave it be."""
     if live is None:
         return "absent"
+    # `ranges` by `.get` on both sides: a live record written before ranges
+    # existed has no key, and absent and `[]` mean the same to the reader.
     same = all(live.get(k) == record[k] for k in ("from", "to", "days", "expected_refresh_s"))
+    same = same and (live.get("ranges") or []) == (record.get("ranges") or [])
     if not same:
         return "changed"
     try:
@@ -161,6 +191,33 @@ def should_publish(record: dict, live: dict | None, now: float) -> str | None:
 def read_tags(base: str) -> list[dict]:
     with urllib.request.urlopen(base.rstrip("/") + "/api/tagged-days", timeout=30) as resp:
         return json.load(resp)
+
+
+def read_ranges(base: str) -> list[dict]:
+    """Every stored range. A korg too old to serve the route has none: that is
+    the deploy gap between this checkout and kubsdb's image, and it says so on
+    stderr rather than taking the whole calendar down with it.
+
+    "Too old" looks like a 404, or, measured against the live image, like the
+    web UI's shell: korg's SPA fallback answers an unknown `/api/*` path with
+    `index.html` and a 200. Anything else that is not JSON still fails.
+    """
+    url = base.rstrip("/") + "/api/tagged-ranges"
+    try:
+        with urllib.request.urlopen(url, timeout=30) as resp:
+            if resp.headers.get_content_type() == "text/html":
+                return _no_ranges_route()
+            return json.load(resp)
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+        return _no_ranges_route()
+
+
+def _no_ranges_route() -> list[dict]:
+    print("korg-calendar: korg has no /api/tagged-ranges (older image); publishing no ranges",
+          file=sys.stderr)
+    return []
 
 
 def read_live(kdash_pub: str) -> dict | None:
@@ -187,10 +244,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--kdash-pub", default="kdash-pub", help="kdash-pub binary (default: on PATH)")
     ap.add_argument("--dry-run", action="store_true", help="print the record; write nothing")
     ap.add_argument("--force", action="store_true", help="write even if nothing changed")
+    ap.add_argument("--today", type=dt.date.fromisoformat, metavar="YYYY-MM-DD",
+                    help="with --dry-run: build the record as if today (America/Los_Angeles) "
+                         "were this date, to test the window rollover ahead of time")
     args = ap.parse_args(argv)
+    if args.today and not args.dry_run:
+        ap.error("--today only with --dry-run: a record dated in the future must never be published")
 
     now = time.time()
-    record = build_record(read_tags(args.korg), now)
+    if args.today:
+        # Noon local on that date, so `ts` and the window agree.
+        now = dt.datetime.combine(args.today, dt.time(12), TZ).timestamp()
+    record = build_record(read_tags(args.korg), now, ranges=read_ranges(args.korg))
     if args.dry_run:
         print(json.dumps(record, indent=2, ensure_ascii=False))
         return 0
@@ -201,7 +266,8 @@ def main(argv: list[str] | None = None) -> int:
     payload = json.dumps(record, separators=(",", ":"), ensure_ascii=False)
     subprocess.run([args.kdash_pub, "--app", "korg-calendar", "set", KEY, payload], check=True)
     print(f"korg-calendar: {KEY} ({why}) from={record['from']} to={record['to']} "
-          f"days={len(record['days'])} off={sum(d['off'] for d in record['days'])}")
+          f"days={len(record['days'])} off={sum(d['off'] for d in record['days'])} "
+          f"ranges={len(record['ranges'])}")
     return 0
 
 

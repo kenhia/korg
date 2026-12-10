@@ -159,6 +159,16 @@ async fn fixtures(pool: &PgPool) -> BTreeMap<&'static str, Value> {
     )
     .await
     .expect("tagged day");
+    // And a range for `remove_tagged_range` (WI 5241). Made-up dates.
+    let doomed_range = repo::add_tagged_range(
+        pool,
+        serde_json::from_value(
+            json!({"start": "2030-08-01", "end": "2030-08-03", "kind": "vacation"}),
+        )
+        .expect("new range"),
+    )
+    .await
+    .expect("tagged range");
 
     BTreeMap::from([
         // --- work items ---
@@ -331,6 +341,13 @@ async fn fixtures(pool: &PgPool) -> BTreeMap<&'static str, Value> {
             json!({"date": "2026-04-05", "kind": "special", "label": "Sam's birthday", "short": "Sam", "yearly": true}),
         ),
         ("remove_tagged_day", json!({"id": doomed_tag.id})),
+        // --- tagged ranges ---
+        ("list_tagged_ranges", json!({})),
+        (
+            "add_tagged_range",
+            json!({"start": "2030-12-28", "end": "2031-01-03", "kind": "vacation", "label": "Winter break"}),
+        ),
+        ("remove_tagged_range", json!({"id": doomed_range.id})),
     ])
 }
 
