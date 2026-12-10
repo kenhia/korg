@@ -110,3 +110,11 @@ ship.
   Proven by `spa_tests::deep_links_serve_shell_with_200`, extended, in
   `just check`. The publisher keeps its HTML check for the one deploy where
   the old image is still answering.
+
+## Filed
+
+- **WI 5264**, a decision: kai's `korg-calendar` timer runs whatever kai's
+  korg checkout holds, so during this sprint it ran the half-built publisher
+  against production and failed 10 consecutive minutes, 20:09–20:19 PST,
+  writing nothing. Choosing between a lock-aware skip, an installed copy
+  (k-homelab's contract) and accepting it is a ruling, not a repair.
