@@ -118,3 +118,32 @@ ship.
   against production and failed 10 consecutive minutes, 20:09–20:19 PST,
   writing nothing. Choosing between a lock-aware skip, an installed copy
   (k-homelab's contract) and accepting it is a ruling, not a repair.
+
+## Deployed
+
+2026-12-09 20:42 PST (2026-12-10 04:42 UTC), by `deploy-kubsdb` from merged main
+`a05e06c` (PR #115). The image is `kubsdb.encke-wahoo.ts.net:5000/korg:a05e06cfb2c9`
+plus `latest`, and the running revision label matches the build. The rollback
+target is `korg:8c013c3583bf` (sprint 104), which is in the registry. Rolling
+back leaves `tagged_range` in place, harmless to the older image.
+
+Verified live, everything from kai:
+- `post-deploy-check.sh --compare` passed with no count going down.
+  `_sqlx_migrations` max is 40, and `tagged_range` exists and is empty.
+- `GET /api/tagged-ranges` returns `[]` (200, application/json).
+  `GET /api/no-such-route` returns 404 `{"code":"not_found",…}`. `/plan`
+  still returns 200 (the shell).
+- Deployed `/mcp` `tools/list` returns 63 tools, the three range tools
+  among them. `list_tagged_ranges`, `add_tagged_range` and
+  `remove_tagged_range` each worked in one call.
+- Round trip with a made-up range (2026-12-28..2027-01-06, label
+  "korg 105 test"):
+  - Added at 04:42:53 UTC. The kai timer published it at 04:43:04 (`changed
+    … ranges=1`), and `kdash-pub get kdash:calendar` showed it.
+  - Removed at 04:43:13. The live `ranges` was `[]` by 04:44:13.
+  - A second remove returns `not_found`. No test range is left.
+- The `--today` trigger: with that range present,
+  `bin/korg-calendar --dry-run --today 2027-01-01` printed from=2027-01-01,
+  to=2027-04-03, ts=1798833600, and the range with start 2026-12-28. It
+  validated against the vendored schema with no errors.
+- Ken's own range was not seeded; that is the overseer's step.
