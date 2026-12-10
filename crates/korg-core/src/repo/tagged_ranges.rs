@@ -1,5 +1,5 @@
 //! Tagged ranges — runs of dates on Ken's calendar card, drawn as one border
-//! (WI 5241, migration 0040). The first kind is his vacation.
+//! (WI 5241, migration 0040). The first kind is `vacation`.
 //!
 //! A table beside `tagged_day`, not more rows in it; see the migration for why.
 //! A range marks nothing `off`. This module stores and lists ranges and nothing

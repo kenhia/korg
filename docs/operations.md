@@ -537,7 +537,7 @@ sprint 100). The contract is kdashdata's (CD-28), pinned in `pulse/vendor/`.
 holidays, and his tagged ranges as `kdash:calendar`: the record behind
 kpidash's time and calendar card (WI 4664, sprint 101; ranges WI 5241, sprint
 105). The contract is kdashdata's (CD-30 and its `ranges` addendum), pinned in
-`calfeed/vendor/` at kdashdata `32f674a`.
+`calfeed/vendor/` at kdashdata `45d5cbe`.
 
 - **The list lives in korg.** Table `tagged_day` (migration 0039), written by
   the MCP tools `add_tagged_day` and `remove_tagged_day` and read by

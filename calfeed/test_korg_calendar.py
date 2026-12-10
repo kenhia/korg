@@ -26,10 +26,10 @@ import us_holidays  # noqa: E402
 
 SCHEMA = json.loads((HERE / "vendor" / "kdash-calendar.schema.json").read_text())
 
-#: The vendored files, byte for byte as kdashdata 32f674a has them. A change
+#: The vendored files, byte for byte as kdashdata 45d5cbe has them. A change
 #: here is a deliberate re-pin (see vendor/README.md), never an edit in place.
 PINNED = {
-    "kdash-calendar.schema.json": "d7ad5367097d6c9417458b2282ad3f5bfe7384e44f437af089759160c2226324",
+    "kdash-calendar.schema.json": "3924ac98b9b2a06d70c3981e27f31d31fb686a9c0399d9765eeba238fdf46759",
     "jsonschema_mini.py": "279850cabdb8b4250ad7f05fbcaca242ce2035906a364cb01c5cb4efcd1a820f",
 }
 
@@ -61,7 +61,7 @@ class Vendored(unittest.TestCase):
     def test_vendored_files_are_the_pinned_ones(self):
         for name, digest in PINNED.items():
             got = hashlib.sha256((HERE / "vendor" / name).read_bytes()).hexdigest()
-            self.assertEqual(got, digest, f"vendor/{name} drifted from kdashdata 32f674a")
+            self.assertEqual(got, digest, f"vendor/{name} drifted from kdashdata 45d5cbe")
 
     def test_the_validator_bites(self):
         # Its own examples pass and its counterexamples fail, so a green suite
@@ -209,8 +209,8 @@ class Record(unittest.TestCase):
 
 #: Made-up ranges (WI 5241). Ken's own range is data, seeded after deploy.
 RANGES = [
-    {"id": 1, "start": "2026-12-20", "end": "2027-01-02", "kind": "vacation",
-     "label": "Winter break", "created": "2026-12-01T00:00:00Z"},
+    {"id": 1, "start": "2026-12-28", "end": "2027-01-06", "kind": "vacation",
+     "label": "Trip", "created": "2026-12-01T00:00:00Z"},
     {"id": 2, "start": "2027-03-01", "end": "2027-03-05", "kind": "vacation",
      "label": None, "created": "2026-12-01T00:00:00Z"},
     {"id": 3, "start": "2026-06-01", "end": "2026-06-10", "kind": "vacation",
@@ -225,7 +225,7 @@ class Ranges(unittest.TestCase):
         # Window 2026-11-01..2027-02-14: the winter break overlaps; June is
         # long past and March is beyond `to`.
         self.assertEqual(rec["ranges"], [
-            {"start": "2026-12-20", "end": "2027-01-02", "kind": "vacation", "label": "Winter break"},
+            {"start": "2026-12-28", "end": "2027-01-06", "kind": "vacation", "label": "Trip"},
         ])
 
     def test_january_still_knows_the_range_began_in_december(self):
@@ -234,13 +234,13 @@ class Ranges(unittest.TestCase):
         rec = korg_calendar.build_record([], ts_at("2027-01-01T12:00:00-08:00"), ranges=RANGES)
         self.assertEqual(valid(rec), [])
         self.assertEqual(rec["from"], "2027-01-01")
-        self.assertEqual([r["start"] for r in rec["ranges"]], ["2026-12-20", "2027-03-01"])
+        self.assertEqual([r["start"] for r in rec["ranges"]], ["2026-12-28", "2027-03-01"])
         self.assertNotIn("label", rec["ranges"][1], "absent, never null")
 
     def test_a_range_is_not_a_day_off(self):
         rec = korg_calendar.build_record([], NOV14, ranges=RANGES)
         days = by_date(rec)
-        self.assertNotIn("2026-12-21", days)
+        self.assertNotIn("2026-12-29", days)
         self.assertFalse(days["2026-12-25"]["off"])
 
     def test_the_window_edges_are_inclusive(self):
@@ -333,7 +333,7 @@ class Publishing(unittest.TestCase):
         self.assertEqual(valid(rec), [])
         self.assertEqual(rec["from"], "2027-01-01")
         self.assertEqual(korg_calendar.local_today(rec["ts"]), dt.date(2027, 1, 1))
-        self.assertEqual(rec["ranges"][0]["start"], "2026-12-20")
+        self.assertEqual(rec["ranges"][0]["start"], "2026-12-28")
 
     def test_today_without_dry_run_is_refused(self):
         with mock.patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit):

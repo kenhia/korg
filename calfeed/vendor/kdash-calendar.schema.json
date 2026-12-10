@@ -66,7 +66,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 31,
-            "description": "A special day's name (`Ken's birthday`, an anniversary). Absent when there is none; never null, never empty. Two on one date are joined into this one string by the publisher."
+            "description": "A special day's name (`Sam's birthday`, an anniversary). Absent when there is none; never null, never empty. Two on one date are joined into this one string by the publisher."
           },
           "short": {
             "type": "string",
@@ -80,7 +80,7 @@
     "ranges": {
       "type": "array",
       "maxItems": 16,
-      "description": "OPTIONAL (CD-30 addendum, sprint 034). Decorations drawn around a whole run of dates — the first kind is Ken's vacation, which the card outlines as one continuous stair-step border. Absent and `[]` both mean none. The publisher lists EVERY range that overlaps [`from`, `to`], each with its TRUE `start` and `end` even where they lie outside the window, so January's view still knows a range began in December; the reader clips to what it draws by comparing strings. Sorted by `start` ascending. Ranges may overlap, and each is drawn on its own. INDEPENDENT of `days`: a date inside a range is not `off` unless its own entry says so, and the publisher never expands a range into `days` entries. Producer obligations the validator cannot check (CD-24): `start` <= `end`, and every range overlaps the window; the C reader skips and counts a range that breaks either, or whose `kind` it does not know. At most 16; past that the C reader keeps the first 16.",
+      "description": "OPTIONAL (CD-30 addendum, sprint 034). Decorations drawn around a whole run of dates — the first kind is a vacation, which the card outlines as one continuous stair-step border. Absent and `[]` both mean none. The publisher lists EVERY range that overlaps [`from`, `to`], each with its TRUE `start` and `end` even where they lie outside the window, so February's view still knows a range began in January; the reader clips to what it draws by comparing strings. Sorted by `start` ascending. Ranges may overlap, and each is drawn on its own. INDEPENDENT of `days`: a date inside a range is not `off` unless its own entry says so, and the publisher never expands a range into `days` entries. Producer obligations the validator cannot check (CD-24): `start` <= `end`, and every range overlaps the window; the C reader skips and counts a range that breaks either, or whose `kind` it does not know. At most 16; past that the C reader keeps the first 16.",
       "items": {
         "type": "object",
         "required": [
@@ -131,20 +131,10 @@
           "short": "Veterans"
         },
         {
-          "date": "2026-11-25",
-          "off": true
-        },
-        {
           "date": "2026-11-26",
           "off": true,
           "holiday": "Thanksgiving",
           "short": "Thanksgiving"
-        },
-        {
-          "date": "2026-11-27",
-          "off": true,
-          "special": "Ken's birthday",
-          "short": "Bday"
         },
         {
           "date": "2026-12-25",
@@ -160,9 +150,19 @@
         },
         {
           "date": "2027-01-18",
-          "off": false,
+          "off": true,
           "holiday": "Martin Luther King Jr. Day",
           "short": "MLK Day"
+        },
+        {
+          "date": "2027-01-19",
+          "off": true
+        },
+        {
+          "date": "2027-01-20",
+          "off": true,
+          "special": "Sam's birthday",
+          "short": "Bday"
         },
         {
           "date": "2027-02-14",
@@ -172,36 +172,35 @@
       ],
       "ranges": [
         {
-          "start": "2026-12-22",
-          "end": "2027-01-01",
+          "start": "2027-01-27",
+          "end": "2027-02-05",
           "kind": "vacation",
           "label": "Vacation"
         }
       ]
     },
     {
-      "ts": 1798790400,
+      "ts": 1801468800,
       "expected_refresh_s": 3600,
-      "from": "2027-01-01",
-      "to": "2027-04-01",
+      "from": "2027-02-01",
+      "to": "2027-05-01",
       "days": [
         {
-          "date": "2027-01-01",
-          "off": true,
-          "holiday": "New Year's Day",
-          "short": "New Year"
+          "date": "2027-02-14",
+          "off": false,
+          "special": "Valentine's Day"
         },
         {
-          "date": "2027-01-18",
-          "off": false,
-          "holiday": "Martin Luther King Jr. Day",
-          "short": "MLK Day"
+          "date": "2027-02-15",
+          "off": true,
+          "holiday": "Presidents' Day",
+          "short": "Presidents"
         }
       ],
       "ranges": [
         {
-          "start": "2026-12-22",
-          "end": "2027-01-01",
+          "start": "2027-01-27",
+          "end": "2027-02-05",
           "kind": "vacation",
           "label": "Vacation"
         },
@@ -358,15 +357,15 @@
     },
     {
       "record": {
-        "ts": 1798790400,
+        "ts": 1801468800,
         "expected_refresh_s": 3600,
-        "from": "2027-01-01",
-        "to": "2027-04-01",
+        "from": "2027-02-01",
+        "to": "2027-05-01",
         "days": [],
         "ranges": [
           {
-            "start": "2026-12-22",
-            "end": "2027-01-01"
+            "start": "2027-01-27",
+            "end": "2027-02-05"
           }
         ]
       },
@@ -374,15 +373,15 @@
     },
     {
       "record": {
-        "ts": 1798790400,
+        "ts": 1801468800,
         "expected_refresh_s": 3600,
-        "from": "2027-01-01",
-        "to": "2027-04-01",
+        "from": "2027-02-01",
+        "to": "2027-05-01",
         "days": [],
         "ranges": [
           {
-            "start": "2026-12-22",
-            "end": "2027-01-01",
+            "start": "2027-01-27",
+            "end": "2027-02-05",
             "kind": "vacation",
             "label": null
           }
@@ -392,15 +391,15 @@
     },
     {
       "record": {
-        "ts": 1798790400,
+        "ts": 1801468800,
         "expected_refresh_s": 3600,
-        "from": "2027-01-01",
-        "to": "2027-04-01",
+        "from": "2027-02-01",
+        "to": "2027-05-01",
         "days": [],
         "ranges": [
           {
-            "start": "12/22/2026",
-            "end": "2027-01-01",
+            "start": "01/27/2027",
+            "end": "2027-02-05",
             "kind": "vacation"
           }
         ]
@@ -409,15 +408,15 @@
     },
     {
       "record": {
-        "ts": 1798790400,
+        "ts": 1801468800,
         "expected_refresh_s": 3600,
-        "from": "2027-01-01",
-        "to": "2027-04-01",
+        "from": "2027-02-01",
+        "to": "2027-05-01",
         "days": [],
         "ranges": [
           {
-            "start": "2026-12-22",
-            "end": "2027-01-01",
+            "start": "2027-01-27",
+            "end": "2027-02-05",
             "kind": "holiday"
           }
         ]
@@ -426,14 +425,14 @@
     },
     {
       "record": {
-        "ts": 1798790400,
+        "ts": 1801468800,
         "expected_refresh_s": 3600,
-        "from": "2027-01-01",
-        "to": "2027-04-01",
+        "from": "2027-02-01",
+        "to": "2027-05-01",
         "days": [],
         "ranges": {
-          "start": "2026-12-22",
-          "end": "2027-01-01",
+          "start": "2027-01-27",
+          "end": "2027-02-05",
           "kind": "vacation"
         }
       },
@@ -441,95 +440,95 @@
     },
     {
       "record": {
-        "ts": 1798790400,
+        "ts": 1801468800,
         "expected_refresh_s": 3600,
-        "from": "2027-01-01",
-        "to": "2027-04-01",
+        "from": "2027-02-01",
+        "to": "2027-05-01",
         "days": [],
         "ranges": [
           {
             "start": "2026-01-01",
-            "end": "2027-01-01",
+            "end": "2027-02-01",
             "kind": "vacation"
           },
           {
             "start": "2026-02-01",
-            "end": "2027-01-02",
+            "end": "2027-02-02",
             "kind": "vacation"
           },
           {
             "start": "2026-03-01",
-            "end": "2027-01-03",
+            "end": "2027-02-03",
             "kind": "vacation"
           },
           {
             "start": "2026-04-01",
-            "end": "2027-01-04",
+            "end": "2027-02-04",
             "kind": "vacation"
           },
           {
             "start": "2026-05-01",
-            "end": "2027-01-05",
+            "end": "2027-02-05",
             "kind": "vacation"
           },
           {
             "start": "2026-06-01",
-            "end": "2027-01-06",
+            "end": "2027-02-06",
             "kind": "vacation"
           },
           {
             "start": "2026-07-01",
-            "end": "2027-01-07",
+            "end": "2027-02-07",
             "kind": "vacation"
           },
           {
             "start": "2026-08-01",
-            "end": "2027-01-08",
+            "end": "2027-02-08",
             "kind": "vacation"
           },
           {
             "start": "2026-09-01",
-            "end": "2027-01-09",
+            "end": "2027-02-09",
             "kind": "vacation"
           },
           {
             "start": "2026-10-01",
-            "end": "2027-01-10",
+            "end": "2027-02-10",
             "kind": "vacation"
           },
           {
             "start": "2026-11-01",
-            "end": "2027-01-11",
+            "end": "2027-02-11",
             "kind": "vacation"
           },
           {
             "start": "2026-12-01",
-            "end": "2027-01-12",
+            "end": "2027-02-12",
             "kind": "vacation"
           },
           {
             "start": "2026-01-01",
-            "end": "2027-01-13",
+            "end": "2027-02-13",
             "kind": "vacation"
           },
           {
             "start": "2026-02-01",
-            "end": "2027-01-14",
+            "end": "2027-02-14",
             "kind": "vacation"
           },
           {
             "start": "2026-03-01",
-            "end": "2027-01-15",
+            "end": "2027-02-15",
             "kind": "vacation"
           },
           {
             "start": "2026-04-01",
-            "end": "2027-01-16",
+            "end": "2027-02-16",
             "kind": "vacation"
           },
           {
             "start": "2026-05-01",
-            "end": "2027-01-17",
+            "end": "2027-02-17",
             "kind": "vacation"
           }
         ]

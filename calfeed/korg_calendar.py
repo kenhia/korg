@@ -4,7 +4,7 @@
 korg WI 4664, sprint 101, slice 2 of program korg:4669 (kpidash's time and
 calendar card); `ranges` added by WI 5241, sprint 105 (program korg:5246). The
 contract is kdashdata's `kdash-calendar` schema (CD-30 and its `ranges`
-addendum), pinned in `calfeed/vendor/` at kdashdata 32f674a.
+addendum), pinned in `calfeed/vendor/` at kdashdata 45d5cbe.
 
 A korg *reader*, like korg-pulse: it reads `GET /api/tagged-days` and
 `GET /api/tagged-ranges`, computes US federal holidays by rule

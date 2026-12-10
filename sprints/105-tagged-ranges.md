@@ -3,7 +3,8 @@
 Proposal korg:5244, slice 2 of program korg:5246 (the vacation border on
 Ken's calendar card). It covers WI 5241. The contract is kdashdata's
 `kdash:calendar` `ranges` addendum (CD-30), shipped by slice 1 at kdashdata
-`32f674a` (handoff korg:5249, overseer carry-forward comment 5442). This sprint
+`32f674a` and vendored here from `45d5cbe` (sprint 035, which scrubbed personal
+dates from it and changed no field) (handoff korg:5249, overseer carry-forward comment 5442). This sprint
 ran as a karc leg on kai (`korg-ae2b05`), under oversight.
 
 ## Premise check
@@ -34,7 +35,7 @@ ran as a karc leg on kai (`korg-ae2b05`), under oversight.
   `end` before `start` is `invalid_input`. `remove_tagged_range` takes an
   `id`, or a `date` that removes every range covering it, optionally narrowed
   by `kind`. Removing nothing is `not_found`. The descriptions tell an agent
-  that "my vacation from the 22nd to the 1st" is one range and not a run of
+  that "a vacation from the 28th to the 3rd" is one range and not a run of
   day-offs, and that a range marks nothing off. The tagged-day tool
   descriptions and the server instructions' calendar paragraph point at
   ranges too. Vocabulary `TAGGED_RANGE_KINDS` (`vacation`) is new, and so is
@@ -70,7 +71,8 @@ ran as a karc leg on kai (`korg-ae2b05`), under oversight.
   overseer rather than taken here. The gate's tool count is 39 (28 reads and
   11 writes).
 - **Re-vendored** `kdash-calendar.schema.json` and `jsonschema_mini.py` from
-  kdashdata `32f674a`, which gained `minItems`. The suite now also asserts
+  kdashdata `45d5cbe` (overseer comment 5451), not `32f674a`, whose schema
+  text named a person's real dates; the validator gained `minItems`. The suite now also asserts
   that every `x-counterexamples` record fails the validator, so the range
   counterexamples bite here as well.
 

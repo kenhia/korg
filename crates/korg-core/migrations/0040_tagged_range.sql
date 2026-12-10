@@ -1,7 +1,7 @@
 -- 0040_tagged_range.sql — WI 5241, proposal korg:5244 (sprint 105).
 --
 -- Date ranges for Ken's calendar card, beside the tagged days of 0039. The
--- first use is his vacation, which kpidash outlines as one continuous
+-- first use is a vacation, which kpidash outlines as one continuous
 -- stair-step border (program korg:5246). The publisher (`calfeed/`) carries
 -- every range that overlaps its window into `kdash:calendar`'s `ranges` field,
 -- the CD-30 addendum kdashdata landed at 32f674a.
@@ -16,8 +16,7 @@
 -- Removal is a DELETE.
 --
 -- A range is INDEPENDENT of days off. It marks nothing `off`: that remains a
--- `tagged_day` row, and Ken deliberately chose the range alone for this
--- vacation.
+-- `tagged_day` row, and a range alone is what Ken asked for.
 --
 -- Bounds mirror the feed contract: `kind` is the contract's closed enum
 -- (`vacation`), a label is 1..31 characters, and `start_day <= end_day`, so a

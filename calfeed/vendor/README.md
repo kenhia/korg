@@ -1,7 +1,7 @@
 # Vendored from kdashdata
 
-Two files, copied byte for byte from kdashdata at **32f674a** (sprint 034,
-the `ranges` CD-30 addendum of program korg:5246; first pinned at b1ad6af,
+Two files, copied byte for byte from kdashdata at **45d5cbe** (sprint 035, the
+`ranges` CD-30 addendum of program korg:5246 as scrubbed of personal dates; first pinned at b1ad6af,
 sprint 025, program korg:4669), so this repo's gate can validate
 korg-calendar's record with nothing installed:
 
