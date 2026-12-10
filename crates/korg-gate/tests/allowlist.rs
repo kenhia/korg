@@ -142,7 +142,7 @@ async fn every_refused_tool_is_refused_on_call_and_the_list_is_reads_plus_writes
     expected.sort_unstable();
     names.sort_unstable();
     assert_eq!(names, expected);
-    assert_eq!(names.len(), 38); // 27 reads (list_tagged_days joined in sprint 101) + 11 writes (the tagged-day pair, sprint 103)
+    assert_eq!(names.len(), 39); // 28 reads (list_tagged_days joined in sprint 101, list_tagged_ranges in 105) + 11 writes (the tagged-day pair, sprint 103)
 }
 
 #[tokio::test]

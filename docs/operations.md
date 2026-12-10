@@ -534,15 +534,26 @@ sprint 100). The contract is kdashdata's (CD-28), pinned in `pulse/vendor/`.
 ## korg-calendar — the calendar feed
 
 `bin/korg-calendar` publishes Ken's tagged days, merged with the US federal
-holidays, as `kdash:calendar`: the record behind kpidash's time and calendar
-card (WI 4664, sprint 101). The contract is kdashdata's (CD-30), pinned in
-`calfeed/vendor/`.
+holidays, and his tagged ranges as `kdash:calendar`: the record behind
+kpidash's time and calendar card (WI 4664, sprint 101; ranges WI 5241, sprint
+105). The contract is kdashdata's (CD-30 and its `ranges` addendum), pinned in
+`calfeed/vendor/` at kdashdata `45d5cbe`.
 
 - **The list lives in korg.** Table `tagged_day` (migration 0039), written by
   the MCP tools `add_tagged_day` and `remove_tagged_day` and read by
   `list_tagged_days` and `GET /api/tagged-days`. A tag is a day `off` or a
   named `special` day; `yearly` repeats a birthday every year from its own
   date on. Ken's own days are data and are never written into this repo.
+- **Ranges live beside them.** Table `tagged_range` (migration 0040), written
+  by `add_tagged_range` and `remove_tagged_range` and read by
+  `list_tagged_ranges` and `GET /api/tagged-ranges`. A range is an inclusive
+  `start`..`end` of kind `vacation` with an optional label; the card draws it
+  as one continuous border. It marks nothing `off`. The record's `ranges`
+  holds every range that overlaps the window, with its true dates even where
+  they fall outside it, sorted by start, at most 16. If korg is too old to
+  serve `/api/tagged-ranges` (the deploy gap — a 404, or the web shell, which
+  korg's SPA fallback serves with a 200 for an unknown `/api/*` path), the
+  publisher logs it and publishes no ranges rather than failing.
 - **Holidays are computed, never stored.** `calfeed/us_holidays.py` derives
   the eleven federal holidays for any year, plus a `<Name> (observed)` entry
   on the Friday or Monday when a fixed-date one falls on a weekend. A holiday
@@ -553,13 +564,17 @@ card (WI 4664, sprint 101). The contract is kdashdata's (CD-30), pinned in
   entries, all in America/Los_Angeles dates.
 - **Hourly, and on change.** The kai user timer
   `systemd/korg-calendar.{service,timer}` fires every minute. The script reads
-  the live record back and writes only when the window or the days differ, or
+  the live record back and writes only when the window, the days or the ranges differ, or
   when the live one is nearly an hour old (`expected_refresh_s: 3600`). korg
   runs on kubsdb and cannot poke kai, so this is how a new tag shows within a
   minute. A quiet minute writes and logs nothing.
 - **By hand:** `just calendar-dry` prints the record live korg would produce.
   `bin/korg-calendar` publishes if needed, and `bin/korg-calendar --force`
   publishes regardless. `kdash-pub get kdash:calendar` reads back what is live.
+- **Ahead of the calendar:** `bin/korg-calendar --dry-run --today YYYY-MM-DD`
+  builds the record as if it were that date (noon, Los Angeles), so a window
+  rollover can be checked before it happens. `--today` is refused without
+  `--dry-run`: a future-dated record is never published.
 
 ## Destructive operations
 

@@ -1,7 +1,8 @@
 # Vendored from kdashdata
 
-Two files, copied byte for byte from kdashdata at **b1ad6af** (sprint 025,
-the contract slice of program korg:4669), so this repo's gate can validate
+Two files, copied byte for byte from kdashdata at **45d5cbe** (sprint 035, the
+`ranges` CD-30 addendum of program korg:5246 as scrubbed of personal dates; first pinned at b1ad6af,
+sprint 025, program korg:4669), so this repo's gate can validate
 korg-calendar's record with nothing installed:
 
 | File | kdashdata path |

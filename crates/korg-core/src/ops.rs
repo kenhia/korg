@@ -250,6 +250,13 @@ pub mod schema {
     pub fn tagged_day_kind_filter(_: &mut SchemaGenerator) -> Schema {
         nullable_enumerated(&vocab::TAGGED_DAY_KINDS)
     }
+    pub fn tagged_range_kind(_: &mut SchemaGenerator) -> Schema {
+        enumerated(&vocab::TAGGED_RANGE_KINDS)
+    }
+    /// `remove_tagged_range`'s narrowing filter: null or omitted means every kind.
+    pub fn tagged_range_kind_filter(_: &mut SchemaGenerator) -> Schema {
+        nullable_enumerated(&vocab::TAGGED_RANGE_KINDS)
+    }
     pub fn schedule_status(_: &mut SchemaGenerator) -> Schema {
         enumerated(&vocab::SCHEDULE_STATUSES)
     }

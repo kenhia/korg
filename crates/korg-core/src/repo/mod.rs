@@ -47,6 +47,7 @@ mod schedules;
 mod search;
 mod selectors;
 mod tagged_days;
+mod tagged_ranges;
 mod work_items;
 
 pub use crate::error::RepoError;
@@ -75,4 +76,5 @@ pub use routes::*;
 pub use schedules::*;
 pub use search::*;
 pub use tagged_days::*;
+pub use tagged_ranges::*;
 pub use work_items::*;

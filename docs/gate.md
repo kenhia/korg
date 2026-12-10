@@ -145,7 +145,10 @@ skills); `create_handoff`, `update_handoff`; `update_comment`, `delete_comment`;
 materializing a schedule (`create_schedule`, `materialize_schedule`). Ken's
 calendar-day tools (sprint 101) were refused by default until his ruling of
 2026-11-27 moved the add/remove pair into the write set above;
-`list_tagged_days` was always a read like every other `list_*`. A refused call is
+`list_tagged_days` was always a read like every other `list_*`. The calendar
+*range* tools (sprint 105, WI 5241) are refused by default the same way:
+`add_tagged_range` and `remove_tagged_range` stay out until somebody rules that
+the 2026-11-27 yes extends to them, and `list_tagged_ranges` is a read. A refused call is
 a JSON-RPC error and never reaches korg. Widening the set is one allowlist line,
 one test, a GP-17 amendment, and a line in claude-duet's `docs/rulings.md`.
 

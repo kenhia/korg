@@ -59,6 +59,7 @@ ASSERTIONS = {
     "maxProperties",
     "items",
     "maxItems",
+    "minItems",
     "pattern",
     "minLength",
     "maxLength",
@@ -240,6 +241,8 @@ def validate(record: Any, schema: Any, path: str = "", where: str = "<schema>") 
     if isinstance(record, list):
         if "maxItems" in schema and len(record) > schema["maxItems"]:
             errors.append(f"{at}: {len(record)} items exceeds maxItems {schema['maxItems']}")
+        if "minItems" in schema and len(record) < schema["minItems"]:
+            errors.append(f"{at}: {len(record)} items is under minItems {schema['minItems']}")
         if "items" in schema:
             for i, item in enumerate(record):
                 errors += validate(item, schema["items"], f"{at}[{i}]", where)

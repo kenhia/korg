@@ -620,6 +620,15 @@ pub const SCHEDULE_SUBSTITUTIONS: [&str; 5] = ["YEAR", "MONTH", "DAY", "DATE", "
 /// time (`calfeed/us_holidays.py`), so there is no row to store for them.
 pub const TAGGED_DAY_KINDS: [&str; 2] = ["off", "special"];
 
+/// What a tagged range is (WI 5241, migration 0040) — the closed `kind` enum
+/// of kdashdata's `kdash:calendar` `ranges` (CD-30 addendum), mirrored so a
+/// stored range can never be one the panel's reader skips. Grows only when the
+/// contract does.
+///
+/// * `vacation` — Ken away; the card outlines the run of dates as one
+///   continuous border. Marks nothing `off`: that is a tagged day's job.
+pub const TAGGED_RANGE_KINDS: [&str; 1] = ["vacation"];
+
 /// Whether korg can currently believe what a report source last said (#950).
 ///
 /// * `fresh` — filed within its cadence plus grace.
@@ -740,7 +749,7 @@ pub const PROJECT_CATEGORIES: [&str; 8] = [
 /// hand-kept copy that drifts (the old `api.ts` `WI_TYPES` had nine entries,
 /// six of which the server rejects). `docs_drift` (korg-mcp) walks it too, so a
 /// vocabulary enumerated in prose is checked against this registry, not a copy.
-pub const EXPORTED: [(&str, &str, &[&str]); 20] = [
+pub const EXPORTED: [(&str, &str, &[&str]); 21] = [
     ("NODE_KINDS", "NodeKind", &NODE_KINDS),
     ("WI_STATUSES", "WiStatus", &WI_STATUSES),
     ("WI_TYPES", "WiType", &WI_TYPES),
@@ -764,6 +773,7 @@ pub const EXPORTED: [(&str, &str, &[&str]); 20] = [
     ("SOURCE_ASSERTIONS", "SourceAssertion", &SOURCE_ASSERTIONS),
     ("ACTIVITY_ACTIONS", "ActivityAction", &ACTIVITY_ACTIONS),
     ("TAGGED_DAY_KINDS", "TaggedDayKind", &TAGGED_DAY_KINDS),
+    ("TAGGED_RANGE_KINDS", "TaggedRangeKind", &TAGGED_RANGE_KINDS),
     // Not a domain vocabulary but the same kind of fact: a closed set the
     // client must agree with. The web app branches on it to tell "you typed
     // something wrong" from "korg broke" (sprint 019).

@@ -49,6 +49,7 @@ pub const READ_TOOLS: &[&str] = &[
     "list_reports",
     "list_schedules",
     "list_tagged_days",
+    "list_tagged_ranges",
     "list_work_items",
     "neighbors",
     "search",
@@ -107,11 +108,14 @@ pub fn limited(name: &str) -> Option<&'static LimitedTool> {
 /// korg tools ruled *out* of the korg door (WI 4244's ruling): proposal and
 /// program status changes, handoffs, comment and link edits and deletes,
 /// `unrelate`, cards, areas, projects, reports, and creating or materializing
-/// a schedule. Not consulted at
+/// a schedule. Tagging and untagging calendar *ranges* (WI 5241, sprint 105)
+/// joined it unruled-by-default: Ken's yes for tagged days (WI 4676) named the
+/// day tools, and widening it to ranges is a GP-17 decision. Not consulted at
 /// runtime — anything in neither [`READ_TOOLS`] nor [`WRITE_TOOLS`] is refused
 /// — but the catalogue test needs it to tell a tool somebody ruled on from one
 /// nobody has seen yet. Sorted.
 pub const REFUSED_TOOLS: &[&str] = &[
+    "add_tagged_range",
     "create_area",
     "create_card",
     "create_handoff",
@@ -123,6 +127,7 @@ pub const REFUSED_TOOLS: &[&str] = &[
     "delete_link",
     "mark_link_read",
     "materialize_schedule",
+    "remove_tagged_range",
     "review_report",
     "set_report_source",
     "unrelate",
